@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: drift
+      POSTGRES_PASSWORD: drift
+      POSTGRES_DB: infra_drift
+    ports:
+      - "5439:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U drift -d infra_drift"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://drift:drift@db:5432/infra_drift
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+    ports:
+      - "8009:8000"
+    depends_on:
+      db:
+        condition: service_healthy
